@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>麻酔点数計算ソフト</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #dbeafe;
+      --primary-50: #eff6ff;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --warning: #d97706;
+      --warning-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      padding: 1.25rem 1.5rem;
+      box-shadow: var(--shadow-lg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    header p {
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-top: 0.15rem;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+    .version-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      background: var(--card);
+      padding: 0.4rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .version-btn {
+      flex: 1;
+      padding: 0.55rem 1rem;
+      border: 2px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .version-btn:hover { background: var(--primary-50); color: var(--primary); }
+    .version-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .version-btn.active-compare {
+      background: var(--warning);
+      color: white;
+      border-color: var(--warning);
+    }
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    .form-panel { display: flex; flex-direction: column; gap: 0.85rem; }
+    .result-panel { position: sticky; top: 80px; }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: var(--primary-50);
+      color: var(--primary-dark);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .card-header .icon { font-size: 1rem; }
+    .card-body { padding: 0.85rem 1rem; }
+    .form-group {
+      margin-bottom: 0.75rem;
+    }
+    .form-group:last-child { margin-bottom: 0; }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+    select, input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      background: white;
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    select:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    .time-input {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .time-input input {
+      width: 70px;
+      text-align: center;
+    }
+    .time-input span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .radio-group, .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+    .radio-item, .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .radio-item input, .checkbox-item input { cursor: pointer; }
+    .checkbox-item.disabled { opacity: 0.45; pointer-events: none; }
+    .category-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      padding: 0.4rem 0.6rem;
+      background: #f8fafc;
+      border-radius: 5px;
+      border-left: 3px solid var(--primary-light);
+      line-height: 1.5;
+    }
+    .warning-box {
+      font-size: 0.78rem;
+      color: var(--warning);
+      background: var(--warning-light);
+      padding: 0.4rem 0.6rem;
+      border-radius: 5px;
+      margin-top: 0.4rem;
+    }
+    .result-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      border: 2px solid var(--primary);
+      overflow: hidden;
+    }
+    .result-header {
+      padding: 0.75rem 1rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      background: var(--primary);
+      color: white;
+    }
+    .result-body { padding: 0.85rem 1rem; }
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .result-table th, .result-table td {
+      padding: 0.45rem 0.5rem;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-table th {
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .result-table td { font-variant-numeric: tabular-nums; }
+    .result-table tr.subtotal {
+      border-top: 2px solid var(--border);
+      font-weight: 600;
+    }
+    .result-table tr.total {
+      border-top: 3px double var(--primary);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary-dark);
+    }
+    .result-table tr.total td { padding-top: 0.7rem; }
+    .amount-section {
+      margin-top: 0.8rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .amount-box {
+      padding: 0.5rem 0.7rem;
+      background: #f8fafc;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .amount-box .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .amount-box .value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    .compare-card { border: 2px solid var(--border); }
+    .compare-card.r6 { border-color: var(--primary); }
+    .compare-card.r8 { border-color: var(--success); }
+    .compare-card .result-header.r6-header { background: var(--primary); }
+    .compare-card .result-header.r8-header { background: var(--success); }
+    .diff-row { background: var(--warning-light); }
+    .diff-positive { color: var(--success); font-weight: 600; }
+    .diff-negative { color: var(--danger); font-weight: 600; }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 0.5rem;
+    }
+    .diff-table th, .diff-table td {
+      padding: 0.4rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    .diff-table th { text-align: left; font-weight: 600; color: var(--text-muted); }
+    .diff-table th:nth-child(2), .diff-table th:nth-child(3), .diff-table th:nth-child(4) {
+      text-align: right;
+    }
+    .diff-table tr.total { border-top: 3px double var(--text); font-weight: 700; }
+    .btn-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.8rem;
+    }
+    .btn {
+      padding: 0.45rem 0.9rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .btn-outline {
+      background: white;
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .btn-outline:hover { background: var(--primary-50); }
+    .btn-reset {
+      background: white;
+      color: var(--text-muted);
+      border: 1.5px solid var(--border);
+    }
+    .btn-reset:hover { background: #f8fafc; }
+    .collapsible-header {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      user-select: none;
+    }
+    .collapsible-header:hover { background: var(--primary-50); }
+    .collapsible-header .arrow { transition: transform 0.2s; }
+    .collapsible-header.open .arrow { transform: rotate(180deg); }
+    .collapsible-body {
+      display: none;
+      padding: 0.6rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      background: #fafbfc;
+      border-top: 1px solid var(--border);
+    }
+    .collapsible-body.open { display: block; }
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+    @media print {
+      header { position: static; }
+      .version-bar { display: none; }
+      .content-grid { display: block; }
+      .form-panel { display: none; }
+      .result-panel { position: static; }
+      body { background: white; }
+    }
+    .inline-select {
+      display: inline-block;
+      width: auto;
+      min-width: 100px;
+    }
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .ref-table th, .ref-table td {
+      padding: 0.45rem 0.4rem;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .ref-table thead th {
+      background: var(--primary-50);
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.72rem;
+      white-space: nowrap;
+    }
+    .ref-table thead th .sub {
+      font-weight: 400;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+    .ref-table td:first-child { font-weight: 700; color: var(--primary); }
+    .ref-table td:nth-child(2) { text-align: left; font-size: 0.72rem; color: var(--text-muted); }
+    .ref-table.compact th, .ref-table.compact td {
+      padding: 0.3rem 0.25rem;
+      font-size: 0.72rem;
+    }
+    .ref-table.compact td:first-child { text-align: center; }
+    .ref-table.compact td:nth-child(2) { text-align: center; }
+    .ref-table.compact tr.highlight { background: var(--primary-50); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>麻酔点数計算ソフト</h1>
+    <p>L008 閉鎖循環式全身麻酔 ｜ 令和6年(現行) / 令和8年度(改定案) 対応</p>
+  </header>
+
+  <div class="container">
+    <div class="version-bar">
+      <button class="version-btn active" data-version="r6" onclick="setVersion('r6')">令和6年（現行）</button>
+      <button class="version-btn" data-version="r8" onclick="setVersion('r8')">令和8年度（改定案）</button>
+      <button class="version-btn" data-version="compare" onclick="setVersion('compare')">比較表示</button>
+    </div>
+
+    <div class="content-grid">
+      <!-- Form Panel -->
+      <div class="form-panel">
+        <!-- 基本設定 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">1</span> 基本設定</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>手術の種類</label>
+              <select id="surgeryType" onchange="onSurgeryTypeChange(); onCategoryChange(); recalc();">
+                <option value="cardiac">心臓手術</option>
+                <option value="neurosurgery">脳脊髄手術</option>
+                <option value="thoracic">胸部手術（非心臓）</option>
+                <option value="laparoscopic">腹腔鏡を用いる手術・検査</option>
+                <option value="other" selected>その他</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>併用する手技・麻酔法</label>
+              <div class="checkbox-group" style="flex-direction: column; gap: 0.5rem;">
+                <label class="checkbox-item" id="cpbLabel">
+                  <input type="checkbox" id="cpb" onchange="onCategoryChange(); recalc()"> 人工心肺
+                </label>
+                <label class="checkbox-item" id="offpumpLabel" style="display:none;">
+                  <input type="checkbox" id="offpump" onchange="onCategoryChange(); recalc()"> K552-2 冠動脈・大動脈バイパス移植術（off-pump）
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="hypothermiaTech" onchange="onCategoryChange(); recalc()"> 低体温
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="sepLung" onchange="onCategoryChange(); recalc()"> 分離肺換気
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="jetVent" onchange="onCategoryChange(); recalc()"> 高頻度ジェット換気法
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="hypotensionTech" onchange="onCategoryChange(); recalc()"> 低血圧麻酔
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>体位</label>
+              <select id="position" onchange="onCategoryChange(); recalc();">
+                <option value="sitting">坐位</option>
+                <option value="prone">伏臥位</option>
+                <option value="lateral">側臥位</option>
+                <option value="supine" selected>仰臥位</option>
+                <option value="lithotomy">砕石位</option>
+              </select>
+            </div>
+            <div class="category-desc" id="categoryResult"></div>
+            <div class="form-group">
+              <label>麻酔困難患者</label>
+              <div class="radio-group">
+                <label class="radio-item">
+                  <input type="radio" name="difficulty" value="difficult" onchange="recalc()"> イ 困難な患者
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="difficulty" value="normal" checked onchange="recalc()"> ロ イ以外の患者
+                </label>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>麻酔時間</label>
+              <div class="time-input">
+                <input type="number" id="hours" min="0" max="24" value="2" onchange="recalc()" oninput="recalc()">
+                <span>時間</span>
+                <input type="number" id="minutes" min="0" max="59" value="0" step="1" onchange="recalc()" oninput="recalc()">
+                <span>分</span>
+                <span style="margin-left: 0.5rem; font-size:0.78rem; color:var(--text-muted);" id="totalTimeDisplay"></span>
+              </div>
+            </div>
+          </div>
+          <!-- 困難な患者基準 -->
+          <div class="collapsible-header" onclick="toggleCollapsible(this)">
+            困難な患者の基準（参考）<span class="arrow">&#9660;</span>
+          </div>
+          <div class="collapsible-body">
+            1. 心不全（NYHA III度以上）<br>
+            2. 狭心症（CCS III度以上）<br>
+            3. 心筋梗塞（発症後3月以内）<br>
+            4. 大動脈閉鎖不全・僧帽弁閉鎖不全・三尖弁閉鎖不全（III度以上）<br>
+            5. 大動脈弁狭窄症（経弁圧較差50mmHg以上）<br>
+            6. 植込型ペースメーカー又は植込型除細動器使用患者<br>
+            7. 透析実施中<br>
+            8. 大動脈内バルーンパンピング実施中<br>
+            9. BMI 35以上<br>
+            10. 肺動脈カテーテル留置中<br>
+            11. 人工呼吸器管理中<br>
+            12. 喘息（治療中）<br>
+            13. 睡眠時無呼吸症候群（AHI 30以上）<br>
+            14. 肝硬変（Child-Pugh分類B以上）<br>
+            15. 在宅酸素療法実施中<br>
+            16. 肺高血圧症<br>
+            17. ショック状態の患者
+          </div>
+        </div>
+
+        <!-- 硬膜外麻酔・神経ブロック -->
+        <div class="card">
+          <div class="card-header"><span class="icon">2</span> 硬膜外麻酔・神経ブロック併施</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>硬膜外麻酔併施加算（注4・5）</label>
+              <select id="epidural" onchange="onEpiduralChange(); recalc();">
+                <option value="none">なし</option>
+                <option value="cervical">頸・胸部（750点 / 2h超30分毎 +375点）</option>
+                <option value="lumbar">腰部（400点 / 2h超30分毎 +200点）</option>
+                <option value="sacral">仙骨部（170点 / 2h超30分毎 +85点）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>神経ブロック併施加算（注9）</label>
+              <div class="checkbox-group">
+                <label class="checkbox-item" id="nerveBlockLabel">
+                  <input type="checkbox" id="nerveBlock" onchange="recalc()"> 神経ブロック併施
+                </label>
+              </div>
+              <div class="warning-box" id="nerveBlockWarning" style="display:none;">
+                硬膜外麻酔併施加算と神経ブロック併施加算は重複算定できません
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- その他加算 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">3</span> その他加算</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>術中経食道心エコー連続監視加算（注7）</label>
+              <select id="tee" onchange="recalc()">
+                <option value="none">なし</option>
+                <option value="cardiac">心臓手術（880点）</option>
+                <option value="coronary">冠動脈疾患・弁膜症の困難な患者（1,500点）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <div class="checkbox-group" style="flex-direction: column; gap: 0.5rem;">
+                <label class="checkbox-item">
+                  <input type="checkbox" id="organTransplant" onchange="recalc()"> 臓器移植術加算（注8）（15,250点）
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="nicom" onchange="recalc()"> 非侵襲的血行動態モニタリング加算（注10）（500点）
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="brainPerfusion" onchange="recalc()"> 術中脳灌流モニタリング加算（注11）（1,000点）
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 患者区分 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">4</span> 患者区分・緊急手術</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>年齢区分（通則2）</label>
+              <select id="ageCategory" onchange="recalc()">
+                <option value="adult">一般（加算なし）</option>
+                <option value="premature">未熟児（+200%）</option>
+                <option value="newborn">新生児（+200%）</option>
+                <option value="infant">乳児（+50%）</option>
+                <option value="toddler">1歳以上3歳未満（+20%）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>緊急手術の時間帯加算（通則3）</label>
+              <select id="emergency" onchange="recalc()">
+                <option value="none">なし（通常手術）</option>
+                <option value="out_holiday">外来 - 休日（+80%）</option>
+                <option value="out_overtime">外来 - 時間外（+40%）</option>
+                <option value="out_night">外来 - 深夜（+80%）</option>
+                <option value="in_holiday">入院 - 休日（+80%）</option>
+                <option value="in_night">入院 - 深夜（+80%）</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 麻酔管理料 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">5</span> 麻酔管理料</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>麻酔管理料</label>
+              <div class="radio-group">
+                <label class="radio-item">
+                  <input type="radio" name="management" value="none" checked onchange="onManagementChange(); recalc()"> なし
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="management" value="type1" onchange="onManagementChange(); recalc()"> 管理料(I)（1,050点）
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="management" value="type2" onchange="onManagementChange(); recalc()"> 管理料(II)（450点）
+                </label>
+              </div>
+            </div>
+            <div class="form-group" id="managementOptions" style="display:none;">
+              <div class="checkbox-group" style="flex-direction: column; gap: 0.5rem;">
+                <label class="checkbox-item" id="cesareanLabel">
+                  <input type="checkbox" id="cesarean" onchange="recalc()"> 帝王切開術の麻酔（+700点）<span style="font-size:0.72rem; color:var(--text-muted);">（管理料Iのみ）</span>
+                </label>
+                <label class="checkbox-item" id="longAnesthesiaLabel">
+                  <input type="checkbox" id="longAnesthesia" onchange="recalc()"> 長時間麻酔管理加算（+7,500点）<span style="font-size:0.72rem; color:var(--text-muted);">（管理料I・8h超）</span>
+                </label>
+                <label class="checkbox-item">
+                  <input type="checkbox" id="periopDrug" onchange="recalc()"> 周術期薬剤管理加算（+75点）
+                </label>
+              </div>
+              <div class="warning-box" id="longAnesthesiaWarning" style="display:none;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 術後疼痛管理チーム加算 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">6</span> 術後疼痛管理チーム加算（A242-2）</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label>術後疼痛管理チーム加算（100点/日）</label>
+              <select id="postopPain" onchange="recalc()">
+                <option value="0">なし</option>
+                <option value="1">1日（100点）</option>
+                <option value="2">2日（200点）</option>
+                <option value="3">3日（300点）</option>
+              </select>
+              <div class="category-desc">
+                L008を受けた患者に対し、術後翌日から3日を限度に算定。硬膜外麻酔による局所麻酔剤の持続注入、神経ブロックによる麻酔剤の持続注入、又は静脈内への麻薬の注射による疼痛管理が対象。多職種チームによるプロトコルに基づく管理が必要。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 体位別 時間加算 早見表 -->
+        <div class="card">
+          <div class="card-header"><span class="icon">&#9432;</span> 体位別 時間加算 早見表</div>
+          <div class="card-body" style="padding: 0;">
+            <table class="ref-table">
+              <thead>
+                <tr>
+                  <th>区分</th>
+                  <th>主な体位・手術</th>
+                  <th>基本点<br><span class="sub">イ / ロ</span></th>
+                  <th>30分毎</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1</strong></td>
+                  <td>人工心肺+低体温心臓手術<br>K552-2 off-pump+低体温<br>分離肺換気+高頻度換気</td>
+                  <td>24,900<br>18,200</td>
+                  <td>1,800</td>
+                </tr>
+                <tr>
+                  <td><strong>2</strong></td>
+                  <td>坐位脳脊髄手術<br>人工心肺心臓手術(低体温除く)<br>K552-2 off-pump(低体温除く)<br>低血圧・低体温麻酔<br>分離肺換気・高頻度換気</td>
+                  <td>16,720<br>12,190</td>
+                  <td>1,200</td>
+                </tr>
+                <tr>
+                  <td><strong>3</strong></td>
+                  <td>1・2以外の心臓手術<br>伏臥位</td>
+                  <td>12,610<br>9,170</td>
+                  <td>900</td>
+                </tr>
+                <tr>
+                  <td><strong>4</strong></td>
+                  <td>腹腔鏡手術・検査<br>側臥位</td>
+                  <td>9,130<br>6,610</td>
+                  <td>660</td>
+                </tr>
+                <tr>
+                  <td><strong>5</strong></td>
+                  <td>その他</td>
+                  <td>8,300<br>6,000</td>
+                  <td>600</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="collapsible-header" onclick="toggleCollapsible(this)">
+            時間加算の計算例を表示<span class="arrow">&#9660;</span>
+          </div>
+          <div class="collapsible-body">
+            <table class="ref-table compact">
+              <thead>
+                <tr><th>麻酔時間</th><th>区分1</th><th>区分2</th><th>区分3</th><th>区分4</th><th>区分5</th></tr>
+              </thead>
+              <tbody id="timeExampleBody">
+              </tbody>
+            </table>
+            <div style="margin-top:0.4rem; font-size:0.7rem; color:var(--text-muted);">
+              ※ ロ（イ以外）の基本点数に時間加算を加えた合計点数を表示<br>
+              ※ 2時間超過分は30分又はその端数を増すごとに加算
+            </div>
+          </div>
+        </div>
+
+        <!-- リセットボタン -->
+        <div style="text-align: center;">
+          <button class="btn btn-reset" onclick="resetForm()">入力をリセット</button>
+        </div>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="result-panel" id="resultPanel">
+        <!-- Results will be rendered here by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    麻酔点数計算ソフト ｜ 令和6年診療報酬点数表（しろぼんねっと）及び 令和8年度改定案 比較表に基づく<br>
+    本ソフトウェアは参考用です。実際の算定にあたっては正式な点数表をご確認ください。
+  </footer>
+
+  <script>
+    // ==================== DATA ====================
+    const L008 = {
+      r6: {
+        label: '令和6年（現行）',
+        points: {
+          1: { difficult: 24900, normal: 18200, time: 1800 },
+          2: { difficult: 16720, normal: 12190, time: 1200 },
+          3: { difficult: 12610, normal: 9170,  time: 900  },
+          4: { difficult: 9130,  normal: 6610,  time: 660  },
+          5: { difficult: 8300,  normal: 6000,  time: 600  },
+        },
+        name: 'マスク又は気管内挿管による閉鎖循環式全身麻酔'
+      },
+      r8: {
+        label: '令和8年度（改定案）',
+        points: {
+          1: { difficult: 24900, normal: 18200, time: 1800 },
+          2: { difficult: 16720, normal: 12190, time: 1200 },
+          3: { difficult: 12610, normal: 9170,  time: 900  },
+          4: { difficult: 9015,  normal: 6500,  time: 650  },
+          5: { difficult: 8300,  normal: 6000,  time: 600  },
+        },
+        name: '声門上器具又は気管挿管による気道確保を伴う閉鎖循環式全身麻酔'
+      }
+    };
+
+    const POSITION_CAT = {
+      sitting: 5, prone: 3, lateral: 4, supine: 5, lithotomy: 5
+    };
+
+    const EPIDURAL = {
+      cervical: { base: 750, time: 375, label: '頸・胸部' },
+      lumbar:   { base: 400, time: 200, label: '腰部' },
+      sacral:   { base: 170, time: 85,  label: '仙骨部' }
+    };
+
+    const AGE_RATES = {
+      adult: 0, premature: 2.0, newborn: 2.0, infant: 0.5, toddler: 0.2
+    };
+    const AGE_LABELS = {
+      adult: '一般', premature: '未熟児(+200%)', newborn: '新生児(+200%)',
+      infant: '乳児(+50%)', toddler: '幼児1-3歳(+20%)'
+    };
+
+    const EMERGENCY_RATES = {
+      none: 0, out_holiday: 0.8, out_overtime: 0.4, out_night: 0.8,
+      in_holiday: 0.8, in_night: 0.8
+    };
+    const EMERGENCY_LABELS = {
+      none: 'なし', out_holiday: '外来休日(+80%)', out_overtime: '外来時間外(+40%)',
+      out_night: '外来深夜(+80%)', in_holiday: '入院休日(+80%)', in_night: '入院深夜(+80%)'
+    };
+
+    const MANAGEMENT = {
+      type1: { base: 1050, label: '管理料(I)' },
+      type2: { base: 450,  label: '管理料(II)' }
+    };
+
+    // ==================== STATE ====================
+    let currentVersion = 'r6';
+
+    // ==================== CALCULATION ====================
+    function getCategory() {
+      const st = document.getElementById('surgeryType').value;
+      const cpb = document.getElementById('cpb').checked;
+      const offpump = document.getElementById('offpump').checked;
+      const hypo = document.getElementById('hypothermiaTech').checked;
+      const sep = document.getElementById('sepLung').checked;
+      const jet = document.getElementById('jetVent').checked;
+      const hypoten = document.getElementById('hypotensionTech').checked;
+      const pos = document.getElementById('position').value;
+
+      let surgCat = 5;
+      // 区分1: 人工心肺+低体温+心臓手術 / K552-2(off-pump)+低体温 / 分離肺換気+高頻度ジェット
+      if (st === 'cardiac' && cpb && hypo) surgCat = Math.min(surgCat, 1);
+      if (st === 'cardiac' && offpump && hypo) surgCat = Math.min(surgCat, 1);
+      if (sep && jet) surgCat = Math.min(surgCat, 1);
+      // 区分2: 坐位+脳脊髄手術 / 人工心肺+心臓手術(低体温除く) / K552-2(低体温除く) / 低血圧麻酔 / 低体温麻酔 / 分離肺換気 / 高頻度ジェット
+      if (st === 'neurosurgery' && pos === 'sitting') surgCat = Math.min(surgCat, 2);
+      if (st === 'cardiac' && cpb && !hypo) surgCat = Math.min(surgCat, 2);
+      if (st === 'cardiac' && offpump && !hypo) surgCat = Math.min(surgCat, 2);
+      if (hypoten) surgCat = Math.min(surgCat, 2);
+      if (hypo && !(st === 'cardiac' && (cpb || offpump))) surgCat = Math.min(surgCat, 2);
+      if (sep && !jet) surgCat = Math.min(surgCat, 2);
+      if (jet && !sep) surgCat = Math.min(surgCat, 2);
+      // 区分3: 1・2以外の心臓手術
+      if (st === 'cardiac' && !cpb && !offpump) surgCat = Math.min(surgCat, 3);
+      // 区分4: 腹腔鏡
+      if (st === 'laparoscopic') surgCat = Math.min(surgCat, 4);
+
+      return Math.min(surgCat, POSITION_CAT[pos]);
+    }
+
+    function getInputs() {
+      const category = getCategory();
+      const surgCat = getSurgeryCatOnly();
+      const posCat = POSITION_CAT[document.getElementById('position').value];
+      const posLabel = document.getElementById('position').options[document.getElementById('position').selectedIndex].text;
+      const isDifficult = document.querySelector('input[name="difficulty"]:checked').value === 'difficult';
+      const hours = parseInt(document.getElementById('hours').value) || 0;
+      const minutes = parseInt(document.getElementById('minutes').value) || 0;
+      const totalMinutes = hours * 60 + minutes;
+      const epidural = document.getElementById('epidural').value;
+      const nerveBlock = document.getElementById('nerveBlock').checked;
+      const tee = document.getElementById('tee').value;
+      const organTransplant = document.getElementById('organTransplant').checked;
+      const nicom = document.getElementById('nicom').checked;
+      const brainPerfusion = document.getElementById('brainPerfusion').checked;
+      const ageCategory = document.getElementById('ageCategory').value;
+      const emergency = document.getElementById('emergency').value;
+      const management = document.querySelector('input[name="management"]:checked').value;
+      const cesarean = document.getElementById('cesarean').checked;
+      const longAnesthesia = document.getElementById('longAnesthesia').checked;
+      const periopDrug = document.getElementById('periopDrug').checked;
+      const postopPainDays = parseInt(document.getElementById('postopPain').value) || 0;
+
+      return {
+        category, surgCat, posCat, posLabel,
+        isDifficult, hours, minutes, totalMinutes,
+        epidural, nerveBlock, tee, organTransplant, nicom, brainPerfusion,
+        ageCategory, emergency, management, cesarean, longAnesthesia, periopDrug,
+        postopPainDays
+      };
+    }
+
+    function calculate(version, inputs) {
+      const data = L008[version].points[inputs.category];
+      const result = { items: [], total: 0 };
+
+      // 1. L008 基本点数
+      const basePoints = inputs.isDifficult ? data.difficult : data.normal;
+      let baseLabel = `L008-${inputs.category} ${inputs.isDifficult ? 'イ 困難な患者' : 'ロ イ以外'}`;
+      let baseDetail = '';
+      if (inputs.posCat < inputs.surgCat) {
+        baseLabel += `【体位加算: ${inputs.posLabel}】`;
+        baseDetail = `体位（${inputs.posLabel}）により区分${inputs.surgCat}→区分${inputs.category}`;
+      }
+      result.items.push({
+        key: 'base',
+        label: baseLabel,
+        compareLabel: `L008-${inputs.category} ${inputs.isDifficult ? 'イ 困難な患者' : 'ロ イ以外'}`,
+        points: basePoints,
+        detail: baseDetail || undefined
+      });
+
+      // 2. 時間加算 (2h超・30分毎)
+      let timeAddition = 0;
+      if (inputs.totalMinutes > 120) {
+        const periods = Math.ceil((inputs.totalMinutes - 120) / 30);
+        timeAddition = periods * data.time;
+        result.items.push({
+          key: 'time',
+          label: `時間加算（${periods}回 × ${fmt(data.time)}点）`,
+          compareLabel: `時間加算（${periods}回 × 30分毎）`,
+          points: timeAddition,
+          detail: `${inputs.totalMinutes - 120}分超過 → ${periods}回`
+        });
+      }
+
+      // 所定点数
+      const shoteiPoints = basePoints + timeAddition;
+
+      // 3. 年齢加算
+      const ageRate = AGE_RATES[inputs.ageCategory];
+      if (ageRate > 0) {
+        const ageAddition = Math.round(shoteiPoints * ageRate);
+        result.items.push({
+          key: 'age',
+          label: `年齢加算 ${AGE_LABELS[inputs.ageCategory]}`,
+          compareLabel: `年齢加算 ${AGE_LABELS[inputs.ageCategory]}`,
+          points: ageAddition,
+          detail: `${fmt(shoteiPoints)} × ${ageRate * 100}%`
+        });
+      }
+
+      // 4. 時間帯加算
+      const emergencyRate = EMERGENCY_RATES[inputs.emergency];
+      if (emergencyRate > 0) {
+        const emergencyAddition = Math.round(shoteiPoints * emergencyRate);
+        result.items.push({
+          key: 'emergency',
+          label: `時間帯加算 ${EMERGENCY_LABELS[inputs.emergency]}`,
+          compareLabel: `時間帯加算 ${EMERGENCY_LABELS[inputs.emergency]}`,
+          points: emergencyAddition,
+          detail: `${fmt(shoteiPoints)} × ${emergencyRate * 100}%`
+        });
+      }
+
+      // 5. 硬膜外麻酔併施加算
+      if (inputs.epidural !== 'none') {
+        const epi = EPIDURAL[inputs.epidural];
+        result.items.push({
+          key: 'epidural_base',
+          label: `硬膜外併施加算（${epi.label}）`,
+          compareLabel: `硬膜外併施加算（${epi.label}）`,
+          points: epi.base
+        });
+        if (inputs.totalMinutes > 120) {
+          const epiPeriods = Math.ceil((inputs.totalMinutes - 120) / 30);
+          const epiTimeAdd = epiPeriods * epi.time;
+          result.items.push({
+            key: 'epidural_time',
+            label: `硬膜外時間加算（${epiPeriods}回 × ${fmt(epi.time)}点）`,
+            compareLabel: `硬膜外時間加算（${epiPeriods}回 × 30分毎）`,
+            points: epiTimeAdd
+          });
+        }
+      }
+
+      // 6. 神経ブロック (硬膜外と重複不可)
+      if (inputs.nerveBlock && inputs.epidural === 'none') {
+        const nbPoints = inputs.isDifficult ? 450 : 45;
+        result.items.push({
+          key: 'nerve_block',
+          label: `神経ブロック併施加算（${inputs.isDifficult ? '困難' : 'その他'}）`,
+          compareLabel: `神経ブロック併施加算（${inputs.isDifficult ? '困難' : 'その他'}）`,
+          points: nbPoints
+        });
+      }
+
+      // 7. 術中経食道心エコー
+      if (inputs.tee === 'cardiac') {
+        result.items.push({ key: 'tee', label: '術中経食道心エコー（心臓手術）', compareLabel: '術中経食道心エコー（心臓手術）', points: 880 });
+      } else if (inputs.tee === 'coronary') {
+        result.items.push({ key: 'tee', label: '術中経食道心エコー（冠動脈・弁膜症）', compareLabel: '術中経食道心エコー（冠動脈・弁膜症）', points: 1500 });
+      }
+
+      // 8. 臓器移植
+      if (inputs.organTransplant) {
+        result.items.push({ key: 'organ', label: '臓器移植術加算', compareLabel: '臓器移植術加算', points: 15250 });
+      }
+
+      // 9. 非侵襲的血行動態モニタリング
+      if (inputs.nicom) {
+        result.items.push({ key: 'nicom', label: '非侵襲的血行動態モニタリング加算', compareLabel: '非侵襲的血行動態モニタリング加算', points: 500 });
+      }
+
+      // 10. 術中脳灌流モニタリング
+      if (inputs.brainPerfusion) {
+        result.items.push({ key: 'brain', label: '術中脳灌流モニタリング加算', compareLabel: '術中脳灌流モニタリング加算', points: 1000 });
+      }
+
+      // 小計 (L008)
+      const l008Total = result.items.reduce((s, i) => s + i.points, 0);
+
+      // 11. 麻酔管理料
+      if (inputs.management !== 'none') {
+        const mgmt = MANAGEMENT[inputs.management];
+        result.items.push({
+          key: 'mgmt_base',
+          label: `麻酔管理料 ${mgmt.label}`,
+          compareLabel: `麻酔管理料 ${mgmt.label}`,
+          points: mgmt.base,
+          isManagement: true
+        });
+
+        if (inputs.management === 'type1' && inputs.cesarean) {
+          result.items.push({ key: 'mgmt_cesarean', label: '帝王切開術加算', compareLabel: '帝王切開術加算', points: 700, isManagement: true });
+        }
+        if (inputs.management === 'type1' && inputs.longAnesthesia && inputs.totalMinutes > 480) {
+          result.items.push({ key: 'mgmt_long', label: '長時間麻酔管理加算', compareLabel: '長時間麻酔管理加算', points: 7500, isManagement: true });
+        }
+        if (inputs.periopDrug) {
+          result.items.push({ key: 'mgmt_drug', label: '周術期薬剤管理加算', compareLabel: '周術期薬剤管理加算', points: 75, isManagement: true });
+        }
+      }
+
+      // 12. 術後疼痛管理チーム加算 (A242-2)
+      if (inputs.postopPainDays > 0) {
+        const postopPoints = inputs.postopPainDays * 100;
+        result.items.push({
+          key: 'postop_pain',
+          label: `術後疼痛管理チーム加算（${inputs.postopPainDays}日 × 100点）`,
+          compareLabel: `術後疼痛管理チーム加算（${inputs.postopPainDays}日）`,
+          points: postopPoints,
+          isPostop: true
+        });
+      }
+
+      result.total = result.items.reduce((s, i) => s + i.points, 0);
+      result.l008Total = l008Total;
+      result.shoteiPoints = shoteiPoints;
+      return result;
+    }
+
+    // ==================== FORMATTING ====================
+    function fmt(n) {
+      return n.toLocaleString('ja-JP');
+    }
+
+    function fmtYen(n) {
+      return '¥' + (n * 10).toLocaleString('ja-JP');
+    }
+
+    // ==================== RENDERING ====================
+    function renderSingleResult(version, result) {
+      const vLabel = L008[version].label;
+      const borderColor = version === 'r8' ? 'var(--success)' : 'var(--primary)';
+      const headerBg = version === 'r8' ? 'var(--success)' : 'var(--primary)';
+
+      let html = `<div class="result-card" style="border-color:${borderColor}">`;
+      html += `<div class="result-header" style="background:${headerBg}">${vLabel} 計算結果</div>`;
+      html += '<div class="result-body">';
+      html += '<table class="result-table">';
+
+      let hasManagement = false;
+      let hasPostop = false;
+      result.items.forEach((item, i) => {
+        if ((item.isManagement || item.isPostop) && !hasManagement) {
+          hasManagement = true;
+          html += `<tr class="subtotal"><th>L008 小計</th><td>${fmt(result.l008Total)}点</td></tr>`;
+        }
+        if (item.isPostop && !hasPostop) {
+          hasPostop = true;
+          const mgmtTotal = result.items.filter(x => x.isManagement).reduce((s, x) => s + x.points, 0);
+          if (mgmtTotal > 0) {
+            const subBefore = result.l008Total + mgmtTotal;
+            html += `<tr class="subtotal"><th>L008 + 管理料 小計</th><td>${fmt(subBefore)}点</td></tr>`;
+          }
+        }
+        html += '<tr>';
+        html += `<th>${item.label}${item.detail ? `<br><span style="font-size:0.7rem;font-weight:normal;color:var(--text-muted);">${item.detail}</span>` : ''}</th>`;
+        html += `<td>${fmt(item.points)}点</td>`;
+        html += '</tr>';
+      });
+
+      html += `<tr class="total"><th>合計</th><td>${fmt(result.total)}点</td></tr>`;
+      html += '</table>';
+
+      html += '<div class="amount-section" style="grid-template-columns: 1fr;">';
+      html += `<div class="amount-box"><div class="label">10割（総額）</div><div class="value">${fmtYen(result.total)}</div></div>`;
+      html += '</div>';
+
+      html += '<div class="btn-actions">';
+      html += `<button class="btn btn-outline" onclick="copyResult('${version}')">結果をコピー</button>`;
+      html += '</div>';
+
+      html += '</div></div>';
+      return html;
+    }
+
+    function renderCompareResult(r6Result, r8Result) {
+      let html = '';
+
+      // 差分テーブル
+      html += '<div class="result-card" style="border-color:var(--warning)">';
+      html += '<div class="result-header" style="background:var(--warning)">令和6年 vs 令和8年度 比較</div>';
+      html += '<div class="result-body">';
+      html += '<table class="diff-table">';
+      html += '<tr><th>項目</th><th>令和6年</th><th>令和8年度</th><th>差額</th></tr>';
+
+      // Merge items by key for accurate comparison
+      const allKeys = [];
+      const r6Map = {};
+      const r8Map = {};
+      r6Result.items.forEach(item => { r6Map[item.key] = item; if (!allKeys.includes(item.key)) allKeys.push(item.key); });
+      r8Result.items.forEach(item => { r8Map[item.key] = item; if (!allKeys.includes(item.key)) allKeys.push(item.key); });
+
+      for (const key of allKeys) {
+        const r6Item = r6Map[key] || { compareLabel: '-', points: 0 };
+        const r8Item = r8Map[key] || { compareLabel: '-', points: 0 };
+        const diff = r8Item.points - r6Item.points;
+        const diffClass = diff > 0 ? 'diff-positive' : diff < 0 ? 'diff-negative' : '';
+        const diffStr = diff === 0 ? '-' : (diff > 0 ? '+' : '') + fmt(diff) + '点';
+        const rowClass = diff !== 0 ? 'diff-row' : '';
+        const displayLabel = r6Item.compareLabel || r8Item.compareLabel || r6Item.label || r8Item.label;
+
+        html += `<tr class="${rowClass}">`;
+        html += `<th>${displayLabel}</th>`;
+        html += `<td>${fmt(r6Item.points)}点</td>`;
+        html += `<td>${fmt(r8Item.points)}点</td>`;
+        html += `<td class="${diffClass}">${diffStr}</td>`;
+        html += '</tr>';
+      }
+
+      const totalDiff = r8Result.total - r6Result.total;
+      const totalDiffClass = totalDiff > 0 ? 'diff-positive' : totalDiff < 0 ? 'diff-negative' : '';
+      const totalDiffStr = totalDiff === 0 ? '-' : (totalDiff > 0 ? '+' : '') + fmt(totalDiff) + '点';
+      html += `<tr class="total"><th>合計</th><td>${fmt(r6Result.total)}点</td><td>${fmt(r8Result.total)}点</td><td class="${totalDiffClass}">${totalDiffStr}</td></tr>`;
+      html += '</table>';
+
+      html += '<div class="amount-section">';
+      html += `<div class="amount-box"><div class="label">令和6年 10割</div><div class="value">${fmtYen(r6Result.total)}</div></div>`;
+      html += `<div class="amount-box"><div class="label">令和8年度 10割</div><div class="value">${fmtYen(r8Result.total)}</div></div>`;
+      html += '</div>';
+
+      if (totalDiff !== 0) {
+        const diffAmt = totalDiff * 10;
+        html += `<div style="margin-top:0.6rem; padding:0.5rem 0.7rem; background:${totalDiff < 0 ? 'var(--danger-light)' : 'var(--success-light)'}; border-radius:6px; text-align:center; font-size:0.85rem; font-weight:600;">`;
+        html += `差額: ${totalDiff > 0 ? '+' : ''}${fmt(totalDiff)}点（${diffAmt > 0 ? '+' : ''}${fmtYen(Math.abs(totalDiff)).replace('¥', totalDiff < 0 ? '-¥' : '+¥')}）`;
+        html += '</div>';
+      }
+
+      html += '</div></div>';
+      return html;
+    }
+
+    // ==================== UI HANDLERS ====================
+    function setVersion(v) {
+      currentVersion = v;
+      document.querySelectorAll('.version-btn').forEach(btn => {
+        btn.classList.remove('active', 'active-compare');
+        if (btn.dataset.version === v) {
+          btn.classList.add(v === 'compare' ? 'active-compare' : 'active');
+        }
+      });
+      recalc();
+    }
+
+    function getSurgeryCatOnly() {
+      const st = document.getElementById('surgeryType').value;
+      const cpb = document.getElementById('cpb').checked;
+      const offpump = document.getElementById('offpump').checked;
+      const hypo = document.getElementById('hypothermiaTech').checked;
+      const sep = document.getElementById('sepLung').checked;
+      const jet = document.getElementById('jetVent').checked;
+      const hypoten = document.getElementById('hypotensionTech').checked;
+      const pos = document.getElementById('position').value;
+      let c = 5;
+      if (st === 'cardiac' && cpb && hypo) c = Math.min(c, 1);
+      if (st === 'cardiac' && offpump && hypo) c = Math.min(c, 1);
+      if (sep && jet) c = Math.min(c, 1);
+      if (st === 'neurosurgery' && pos === 'sitting') c = Math.min(c, 2);
+      if (st === 'cardiac' && cpb && !hypo) c = Math.min(c, 2);
+      if (st === 'cardiac' && offpump && !hypo) c = Math.min(c, 2);
+      if (hypoten) c = Math.min(c, 2);
+      if (hypo && !(st === 'cardiac' && (cpb || offpump))) c = Math.min(c, 2);
+      if (sep && !jet) c = Math.min(c, 2);
+      if (jet && !sep) c = Math.min(c, 2);
+      if (st === 'cardiac' && !cpb && !offpump) c = Math.min(c, 3);
+      if (st === 'laparoscopic') c = Math.min(c, 4);
+      return c;
+    }
+
+    function getCategoryReason() {
+      const st = document.getElementById('surgeryType').value;
+      const cpb = document.getElementById('cpb').checked;
+      const offpump = document.getElementById('offpump').checked;
+      const hypo = document.getElementById('hypothermiaTech').checked;
+      const sep = document.getElementById('sepLung').checked;
+      const jet = document.getElementById('jetVent').checked;
+      const hypoten = document.getElementById('hypotensionTech').checked;
+      const pos = document.getElementById('position').value;
+      const reasons = [];
+      if (st === 'cardiac' && cpb && hypo) reasons.push('人工心肺低体温心臓手術');
+      if (st === 'cardiac' && offpump && hypo) reasons.push('K552-2 off-pump＋低体温');
+      if (sep && jet) reasons.push('分離肺換気＋高頻度ジェット');
+      if (st === 'neurosurgery' && pos === 'sitting') reasons.push('坐位脳脊髄手術');
+      if (st === 'cardiac' && cpb && !hypo) reasons.push('人工心肺心臓手術');
+      if (st === 'cardiac' && offpump && !hypo) reasons.push('K552-2 off-pump');
+      if (hypoten) reasons.push('低血圧麻酔');
+      if (hypo && !(st === 'cardiac' && (cpb || offpump))) reasons.push('低体温麻酔');
+      if (sep && !jet) reasons.push('分離肺換気');
+      if (jet && !sep) reasons.push('高頻度ジェット換気法');
+      if (st === 'cardiac' && !cpb && !offpump && reasons.length === 0) reasons.push('その他心臓手術');
+      if (st === 'laparoscopic') reasons.push('腹腔鏡手術');
+      if (reasons.length === 0) reasons.push('その他');
+      return reasons;
+    }
+
+    function onSurgeryTypeChange() {
+      const st = document.getElementById('surgeryType').value;
+      const isCardiac = st === 'cardiac';
+      document.getElementById('cpbLabel').style.display = isCardiac ? '' : 'none';
+      document.getElementById('offpumpLabel').style.display = isCardiac ? '' : 'none';
+      if (!isCardiac) {
+        document.getElementById('cpb').checked = false;
+        document.getElementById('offpump').checked = false;
+      }
+    }
+
+    function onCategoryChange() {
+      const cat = getCategory();
+      const surgCat = getSurgeryCatOnly();
+      const posCat = POSITION_CAT[document.getElementById('position').value];
+      const posLabel = document.getElementById('position').options[document.getElementById('position').selectedIndex].text;
+      const reasons = getCategoryReason();
+      const version = currentVersion === 'compare' ? 'r6' : currentVersion;
+      const data = L008[version].points[cat];
+      let html = `<strong>→ L008 区分 ${cat}</strong>`;
+      if (posCat < surgCat) {
+        html += `<br><span style="color:var(--primary);font-weight:600;">体位加算適用: ${posLabel}（区分${posCat}）により区分${surgCat}→${cat}へ引上げ</span>`;
+      } else if (surgCat < posCat) {
+        html += `<br>手術・麻酔: 区分${surgCat} [${reasons.join(', ')}]（体位: ${posLabel} 区分${posCat}）`;
+      } else {
+        html += `（手術: 区分${surgCat} [${reasons.join(', ')}] ／ 体位: ${posLabel} 区分${posCat}）`;
+      }
+      html += `<br>イ ${data.difficult.toLocaleString()}点 ／ ロ ${data.normal.toLocaleString()}点 ／ 時間加算 ${data.time.toLocaleString()}点`;
+      document.getElementById('categoryResult').innerHTML = html;
+    }
+
+    function onEpiduralChange() {
+      const epi = document.getElementById('epidural').value;
+      const nbLabel = document.getElementById('nerveBlockLabel');
+      const nbWarning = document.getElementById('nerveBlockWarning');
+      if (epi !== 'none') {
+        nbLabel.classList.add('disabled');
+        document.getElementById('nerveBlock').checked = false;
+        nbWarning.style.display = 'block';
+      } else {
+        nbLabel.classList.remove('disabled');
+        nbWarning.style.display = 'none';
+      }
+    }
+
+    function onManagementChange() {
+      const mgmt = document.querySelector('input[name="management"]:checked').value;
+      const optionsDiv = document.getElementById('managementOptions');
+      const cesareanLabel = document.getElementById('cesareanLabel');
+      const longLabel = document.getElementById('longAnesthesiaLabel');
+
+      if (mgmt === 'none') {
+        optionsDiv.style.display = 'none';
+        document.getElementById('cesarean').checked = false;
+        document.getElementById('longAnesthesia').checked = false;
+        document.getElementById('periopDrug').checked = false;
+      } else {
+        optionsDiv.style.display = 'block';
+        if (mgmt === 'type1') {
+          cesareanLabel.classList.remove('disabled');
+          longLabel.classList.remove('disabled');
+        } else {
+          cesareanLabel.classList.add('disabled');
+          longLabel.classList.add('disabled');
+          document.getElementById('cesarean').checked = false;
+          document.getElementById('longAnesthesia').checked = false;
+        }
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('surgeryType').value = 'other';
+      document.getElementById('cpb').checked = false;
+      document.getElementById('offpump').checked = false;
+      document.getElementById('hypothermiaTech').checked = false;
+      document.getElementById('sepLung').checked = false;
+      document.getElementById('jetVent').checked = false;
+      document.getElementById('hypotensionTech').checked = false;
+      document.getElementById('position').value = 'supine';
+      document.querySelector('input[name="difficulty"][value="normal"]').checked = true;
+      document.getElementById('hours').value = '2';
+      document.getElementById('minutes').value = '0';
+      document.getElementById('epidural').value = 'none';
+      document.getElementById('nerveBlock').checked = false;
+      document.getElementById('tee').value = 'none';
+      document.getElementById('organTransplant').checked = false;
+      document.getElementById('nicom').checked = false;
+      document.getElementById('brainPerfusion').checked = false;
+      document.getElementById('ageCategory').value = 'adult';
+      document.getElementById('emergency').value = 'none';
+      document.querySelector('input[name="management"][value="none"]').checked = true;
+      document.getElementById('cesarean').checked = false;
+      document.getElementById('longAnesthesia').checked = false;
+      document.getElementById('periopDrug').checked = false;
+      document.getElementById('postopPain').value = '0';
+      onSurgeryTypeChange();
+      onCategoryChange();
+      onEpiduralChange();
+      onManagementChange();
+      recalc();
+    }
+
+    function toggleCollapsible(el) {
+      el.classList.toggle('open');
+      el.nextElementSibling.classList.toggle('open');
+    }
+
+    function copyResult(version) {
+      const inputs = getInputs();
+      const result = calculate(version, inputs);
+      const vLabel = L008[version].label;
+      let text = `【${vLabel} 麻酔点数計算結果】\n`;
+      text += `L008区分: ${inputs.category}`;
+      if (inputs.posCat < inputs.surgCat) {
+        text += `（体位加算: ${inputs.posLabel} 区分${inputs.surgCat}→${inputs.category}）`;
+      }
+      text += ` / ${inputs.isDifficult ? '困難な患者' : 'イ以外'}\n`;
+      text += `麻酔時間: ${inputs.hours}時間${inputs.minutes}分\n`;
+      text += '---\n';
+      result.items.forEach(item => {
+        text += `${item.label}: ${fmt(item.points)}点\n`;
+      });
+      text += `---\n合計: ${fmt(result.total)}点（${fmtYen(result.total)}）\n`;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('計算結果をクリップボードにコピーしました');
+      });
+    }
+
+    // ==================== MAIN RECALC ====================
+    function recalc() {
+      const inputs = getInputs();
+      const panel = document.getElementById('resultPanel');
+
+      // Update time display
+      document.getElementById('totalTimeDisplay').textContent = `（計 ${inputs.totalMinutes}分）`;
+
+      // Validate long anesthesia warning
+      const longWarning = document.getElementById('longAnesthesiaWarning');
+      if (inputs.management === 'type1' && inputs.longAnesthesia && inputs.totalMinutes <= 480) {
+        longWarning.style.display = 'block';
+        longWarning.textContent = `長時間麻酔管理加算は8時間（480分）超の場合に算定可能です（現在: ${inputs.totalMinutes}分）`;
+      } else {
+        longWarning.style.display = 'none';
+      }
+
+      let html = '';
+
+      if (currentVersion === 'compare') {
+        const r6Result = calculate('r6', inputs);
+        const r8Result = calculate('r8', inputs);
+        html = renderCompareResult(r6Result, r8Result);
+        html += '<div style="margin-top:1rem;">';
+        html += renderSingleResult('r6', r6Result);
+        html += '</div>';
+        html += '<div style="margin-top:1rem;">';
+        html += renderSingleResult('r8', r8Result);
+        html += '</div>';
+      } else {
+        const result = calculate(currentVersion, inputs);
+        html = renderSingleResult(currentVersion, result);
+      }
+
+      panel.innerHTML = html;
+    }
+
+    // ==================== TIME EXAMPLE TABLE ====================
+    function buildTimeExampleTable() {
+      const tbody = document.getElementById('timeExampleBody');
+      if (!tbody) return;
+      const durations = [
+        { label: '2時間', min: 120 },
+        { label: '2時間30分', min: 150 },
+        { label: '3時間', min: 180 },
+        { label: '3時間30分', min: 210 },
+        { label: '4時間', min: 240 },
+        { label: '5時間', min: 300 },
+        { label: '6時間', min: 360 },
+        { label: '8時間', min: 480 },
+        { label: '10時間', min: 600 },
+      ];
+      const r6 = L008.r6.points;
+      let html = '';
+      durations.forEach(d => {
+        const periods = d.min > 120 ? Math.ceil((d.min - 120) / 30) : 0;
+        const isBase = d.min === 120;
+        html += `<tr class="${isBase ? 'highlight' : ''}">`;
+        html += `<td>${d.label}</td>`;
+        for (let cat = 1; cat <= 5; cat++) {
+          const total = r6[cat].normal + periods * r6[cat].time;
+          html += `<td>${fmt(total)}</td>`;
+        }
+        html += '</tr>';
+      });
+      tbody.innerHTML = html;
+    }
+
+    // ==================== INIT ====================
+    onSurgeryTypeChange();
+    onCategoryChange();
+    buildTimeExampleTable();
+    recalc();
+  </script>
+</body>
+</html>
